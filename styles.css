@@ -478,3 +478,79 @@
   opacity: 0;
   pointer-events: none;
 }
+
+.trade-trace-filters {
+  margin-top: var(--size-4-5);
+  margin-bottom: var(--size-4-4);
+  padding: var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.trade-trace-filter-header,
+.trade-trace-filter-title,
+.trade-trace-filter-actions,
+.trade-trace-filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-2);
+}
+
+.trade-trace-filter-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.trade-trace-filter-title h2 {
+  margin: 0;
+}
+
+.trade-trace-filter-row {
+  margin-top: var(--size-4-3);
+}
+
+.trade-trace-filter-row select,
+.trade-trace-filter-row input {
+  min-width: 0;
+  background: var(--background-primary);
+}
+
+.trade-trace-filter-row select:first-child,
+.trade-trace-filter-row select:last-of-type,
+.trade-trace-filter-number {
+  flex: 1;
+}
+
+.trade-trace-filter-is {
+  color: var(--text-muted);
+}
+
+.trade-trace-filter-remove {
+  flex: 0 0 auto;
+  padding: var(--size-4-1) var(--size-4-3);
+  box-shadow: none;
+}
+
+.trade-trace-filter-actions button,
+.trade-trace-filter-row button,
+.trade-trace-filter-row select,
+.trade-trace-filter-row input {
+  height: var(--input-height);
+}
+
+@media (max-width: 600px) {
+  .trade-trace-filter-row {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .trade-trace-filter-row select:first-child {
+    flex: 1 1 10rem;
+  }
+
+  .trade-trace-filter-row select:last-of-type,
+  .trade-trace-filter-number {
+    flex: 1 1 12rem;
+  }
+}

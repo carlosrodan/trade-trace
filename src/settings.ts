@@ -5,6 +5,7 @@ export interface JournalSettings {
   folder: string;
   accountName: string;
   symbol: string;
+  strategy: string;
   riskAmount: number;
 }
 
@@ -12,6 +13,7 @@ export const DEFAULT_SETTINGS: JournalSettings = {
   folder: "Trading Journal",
   accountName: "Main account",
   symbol: "",
+  strategy: "",
   riskAmount: 100,
 };
 
@@ -32,11 +34,11 @@ export class JournalSettingTab extends PluginSettingTab {
     containerEl.empty();
     containerEl.createEl("h2", { text: "TradeTrace" });
     containerEl.createEl("p", {
-      text: "New trades use the account, symbol, and risk below. Those values are read-only in the trade form.",
+      text: "These are defaults for new trades. Account, symbol, strategy, and risk can also be changed in each trade.",
       cls: "setting-item-description",
     });
 
-    new Setting(containerEl).setName("Account name").addText((text) =>
+    new Setting(containerEl).setName("Default account").addText((text) =>
       text.setValue(this.plugin.settings.accountName).onChange(async (value) => {
         this.plugin.settings.accountName = value.trim();
         await this.plugin.saveSettings();
@@ -44,7 +46,7 @@ export class JournalSettingTab extends PluginSettingTab {
       }),
     );
 
-    new Setting(containerEl).setName("Symbol").addText((text) =>
+    new Setting(containerEl).setName("Default symbol").addText((text) =>
       text.setPlaceholder("AAPL").setValue(this.plugin.settings.symbol).onChange(async (value) => {
         this.plugin.settings.symbol = value.trim().toUpperCase();
         await this.plugin.saveSettings();
@@ -52,7 +54,15 @@ export class JournalSettingTab extends PluginSettingTab {
       }),
     );
 
-    new Setting(containerEl).setName("Risk amount ($)").addText((text) => {
+    new Setting(containerEl).setName("Default strategy").addText((text) =>
+      text.setPlaceholder("Optional").setValue(this.plugin.settings.strategy).onChange(async (value) => {
+        this.plugin.settings.strategy = value.trim();
+        await this.plugin.saveSettings();
+        this.plugin.refreshViews();
+      }),
+    );
+
+    new Setting(containerEl).setName("Default risk amount ($)").addText((text) => {
       text.inputEl.type = "number";
       text.inputEl.min = "0";
       text.inputEl.step = "any";

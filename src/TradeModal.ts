@@ -17,6 +17,12 @@ interface TradeModalCallbacks {
   onDelete: (file: TFile) => Promise<void>;
 }
 
+export interface TradeSuggestions {
+  accounts: string[];
+  symbols: string[];
+  strategies: string[];
+}
+
 export class TradeModal extends Modal {
   private values: TradeValues;
   private pendingImages: PendingImage[] = [];
@@ -31,6 +37,7 @@ export class TradeModal extends Modal {
     app: App,
     private readonly file: TFile | null,
     initialValues: TradeValues,
+    private readonly suggestions: TradeSuggestions,
     private readonly callbacks: TradeModalCallbacks,
   ) {
     super(app);
@@ -42,10 +49,18 @@ export class TradeModal extends Modal {
     this.contentEl.addClass("local-trading-journal-modal");
     document.addEventListener("paste", this.handlePaste, true);
 
-    const defaults = this.contentEl.createDiv({ cls: "local-trading-journal-trade-defaults" });
-    this.addDefaultValue(defaults, "Account", this.values.accountName || "Not configured");
-    this.addDefaultValue(defaults, "Symbol", this.values.symbol || "Not configured");
-    this.addDefaultValue(defaults, "Risk", `$${this.values.riskAmount.toFixed(2)}`);
+    this.addAutocompleteSetting("Account", "accountName", this.suggestions.accounts, "FXReplay");
+    this.addAutocompleteSetting("Symbol", "symbol", this.suggestions.symbols, "EURUSD");
+    this.addAutocompleteSetting("Strategy", "strategy", this.suggestions.strategies, "Optional");
+    new Setting(this.contentEl).setName("Risk amount ($)").addText((text) => {
+      text.inputEl.type = "number";
+      text.inputEl.min = "0";
+      text.inputEl.step = "any";
+      text.setValue(String(this.values.riskAmount)).onChange((value) => {
+        this.values.riskAmount = value.trim() === "" ? Number.NaN : Number(value);
+        this.updateProfitLoss();
+      });
+    });
 
     const entryTimeSetting = new Setting(this.contentEl)
       .setName("Entry time")
@@ -275,10 +290,21 @@ export class TradeModal extends Modal {
     this.renderCarousel();
   }
 
-  private addDefaultValue(parent: HTMLElement, label: string, value: string): void {
-    const item = parent.createDiv();
-    item.createEl("span", { text: label });
-    item.createEl("strong", { text: value });
+  private addAutocompleteSetting(
+    name: string,
+    key: "accountName" | "symbol" | "strategy",
+    suggestions: string[],
+    placeholder: string,
+  ): void {
+    const listId = `trade-trace-${key}-suggestions`;
+    const list = this.contentEl.createEl("datalist", { attr: { id: listId } });
+    for (const suggestion of suggestions) list.createEl("option", { attr: { value: suggestion } });
+    new Setting(this.contentEl).setName(name).addText((text) => {
+      text.inputEl.setAttribute("list", listId);
+      text.setPlaceholder(placeholder).setValue(this.values[key]).onChange((value) => {
+        this.values[key] = key === "symbol" ? value.toUpperCase() : value;
+      });
+    });
   }
 
   private addNumberSetting(name: string, key: "entry" | "exit" | "rr" | "maxRR", placeholder: string): void {

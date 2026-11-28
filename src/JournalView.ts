@@ -1,5 +1,14 @@
 import { ItemView, TFile, WorkspaceLeaf } from "obsidian";
 import type LocalTradingJournalPlugin from "./main";
+import {
+  FILTER_FIELDS,
+  filterTrades,
+  FilterField,
+  FilterOperator,
+  getFilterOptions,
+  isNumericFilterField,
+  TradeFilter,
+} from "./filters";
 import { calculateMetricRows, MetricPeriod } from "./metrics";
 import { formatEntryTime, formatProfitLoss, formatRR, nowInputValue, parseTradeNote, Trade, tradeDateKey } from "./trade";
 
@@ -10,6 +19,9 @@ type TradeSectionMode = "log" | "gallery";
 export class JournalView extends ItemView {
   private refreshSequence = 0;
   private trades: Trade[] = [];
+  private filteredTrades: Trade[] = [];
+  private filters: TradeFilter[] = [];
+  private filterId = 0;
   private calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   private tradeSectionMode: TradeSectionMode = "log";
 
@@ -59,6 +71,7 @@ export class JournalView extends ItemView {
   }
 
   private render(): void {
+    this.filteredTrades = filterTrades(this.trades, this.filters);
     this.contentEl.empty();
     const header = this.contentEl.createDiv({ cls: "local-trading-journal-header" });
     const heading = header.createDiv({ cls: "local-trading-journal-header-main" });
@@ -76,6 +89,7 @@ export class JournalView extends ItemView {
       empty.createEl("span", { text: " Configure your defaults in settings, then add your first trade." });
     }
 
+    this.renderFilters(this.contentEl.createDiv({ cls: "trade-trace-filters" }));
     this.renderTradeSection(this.contentEl.createDiv());
 
     this.contentEl.createEl("h2", { text: "Calendar" });
@@ -93,6 +107,90 @@ export class JournalView extends ItemView {
       text: `Stored locally in ${this.plugin.settings.folder}/`,
       cls: "local-trading-journal-footer",
     });
+  }
+
+  private renderFilters(container: HTMLElement): void {
+    const header = container.createDiv({ cls: "trade-trace-filter-header" });
+    const title = header.createDiv({ cls: "trade-trace-filter-title" });
+    title.createEl("h2", { text: "Filters" });
+    title.createEl("span", {
+      text: `${this.filteredTrades.length} of ${this.trades.length} trades`,
+      cls: "local-trading-journal-metric-note",
+    });
+    const actions = header.createDiv({ cls: "trade-trace-filter-actions" });
+    const add = actions.createEl("button", { text: "+ Add filter" });
+    add.addEventListener("click", () => {
+      this.filterId += 1;
+      this.filters.push({ id: `filter-${this.filterId}`, field: "accountName", operator: "is", value: "" });
+      this.render();
+    });
+    const clear = actions.createEl("button", { text: "Clear all" });
+    clear.disabled = this.filters.length === 0;
+    clear.addEventListener("click", () => {
+      this.filters = [];
+      this.render();
+    });
+
+    for (const filter of this.filters) {
+      const row = container.createDiv({ cls: "trade-trace-filter-row" });
+      const field = addSelect(row, FILTER_FIELDS, filter.field, "Filter field");
+      field.addEventListener("change", () => {
+        filter.field = field.value as FilterField;
+        filter.operator = "is";
+        filter.value = "";
+        this.render();
+      });
+
+      if (isNumericFilterField(filter.field)) {
+        const operator = addSelect(row, [
+          { value: "is", label: "is" },
+          { value: "gte", label: "is at least (≥)" },
+          { value: "lte", label: "is at most (≤)" },
+        ], filter.operator, "Filter condition");
+        operator.addEventListener("change", () => {
+          filter.operator = operator.value as FilterOperator;
+          this.render();
+        });
+        const value = row.createEl("input", {
+          cls: "trade-trace-filter-number",
+          attr: { type: "number", step: "any", "aria-label": "Filter value", placeholder: "Value" },
+        });
+        value.value = filter.value;
+        value.addEventListener("change", () => {
+          filter.value = value.value;
+          this.render();
+        });
+      } else {
+        row.createEl("span", { text: "is", cls: "trade-trace-filter-is" });
+        const otherFilters = this.filters.filter((candidate) => candidate.id !== filter.id);
+        const availableTrades = filterTrades(this.trades, otherFilters);
+        const options = getFilterOptions(availableTrades, filter.field);
+        if (filter.value && !options.some((option) => option.value === filter.value)) {
+          const current = getFilterOptions(this.trades, filter.field).find((option) => option.value === filter.value);
+          if (current) options.push(current);
+        }
+        const value = addSelect(
+          row,
+          [{ value: "", label: "Select value" }, ...options],
+          filter.value,
+          "Filter value",
+        );
+        value.addEventListener("change", () => {
+          filter.value = value.value;
+          this.render();
+        });
+      }
+
+      const remove = row.createEl("button", {
+        text: "×",
+        cls: "trade-trace-filter-remove",
+        attr: { "aria-label": "Remove filter" },
+      });
+      remove.addEventListener("click", () => {
+        this.filters = this.filters.filter((candidate) => candidate.id !== filter.id);
+        this.render();
+      });
+    }
   }
 
   private renderCalendar(container: HTMLElement): void {
@@ -134,13 +232,13 @@ export class JournalView extends ItemView {
       if (date.getMonth() !== month) cell.addClass("is-other-month");
       if (key === todayKey) cell.addClass("is-today");
       cell.createDiv({ text: String(date.getDate()), cls: "local-trading-journal-calendar-date" });
-      const dayTrades = this.trades.filter((trade) => tradeDateKey(trade) === key);
+      const dayTrades = this.filteredTrades.filter((trade) => tradeDateKey(trade) === key);
       for (const trade of dayTrades) {
         const outcome = trade.rr === null ? "neutral" : trade.rr > 0 ? "positive" : trade.rr < 0 ? "negative" : "neutral";
         const button = cell.createEl("button", {
           text: `${trade.symbol} ${formatRR(trade.rr)}`,
           cls: `local-trading-journal-calendar-trade is-${outcome}`,
-          attr: { title: `${formatEntryTime(trade.entryTime)} · ${trade.accountName}` },
+          attr: { title: `${formatEntryTime(trade.entryTime)} · ${trade.accountName} · ${trade.strategy || "Unassigned"}` },
         });
         button.addEventListener("click", () => this.plugin.openTradeModal(trade.file));
       }
@@ -151,7 +249,7 @@ export class JournalView extends ItemView {
     const section = this.contentEl.createEl("details", { cls: "local-trading-journal-metrics" });
     section.open = true;
     section.createEl("summary", { text: title });
-    const rows = calculateMetricRows(this.trades, period);
+    const rows = calculateMetricRows(this.filteredTrades, period);
     if (rows.length === 0) {
       section.createEl("p", { text: "No trades in this breakdown.", cls: "local-trading-journal-metric-note" });
       return;
@@ -184,8 +282,11 @@ export class JournalView extends ItemView {
     this.addViewToggleButton(toggle, container, "gallery", "Gallery");
 
     const content = container.createDiv();
-    if (this.trades.length === 0) {
-      content.createEl("p", { text: "No trades to display.", cls: "local-trading-journal-metric-note" });
+    if (this.filteredTrades.length === 0) {
+      content.createEl("p", {
+        text: this.trades.length === 0 ? "No trades to display." : "No trades match the active filters.",
+        cls: "local-trading-journal-metric-note",
+      });
     } else if (this.tradeSectionMode === "log") {
       this.renderTradeLog(content);
     } else {
@@ -210,14 +311,15 @@ export class JournalView extends ItemView {
     const wrapper = container.createDiv({ cls: "local-trading-journal-table-wrapper" });
     const table = wrapper.createEl("table", { cls: "local-trading-journal-table" });
     const header = table.createTHead().insertRow();
-    for (const label of ["Account", "Symbol", "Risk", "Entry time", "Duration", "Timeframe", "Side", "RR", "PnL", "Max RR", "Plan", "Rating", "Images", ""]) {
+    for (const label of ["Account", "Symbol", "Strategy", "Risk", "Entry time", "Duration", "Timeframe", "Side", "RR", "PnL", "Max RR", "Plan", "Rating", "Images", ""]) {
       header.createEl("th", { text: label });
     }
     const body = table.createTBody();
-    for (const trade of this.trades) {
+    for (const trade of this.filteredTrades) {
       const row = body.insertRow();
       row.createEl("td", { text: trade.accountName });
       row.createEl("td", { text: trade.symbol, cls: "local-trading-journal-symbol" });
+      row.createEl("td", { text: trade.strategy || "Unassigned" });
       row.createEl("td", { text: `$${trade.riskAmount.toFixed(2)}` });
       row.createEl("td", { text: formatEntryTime(trade.entryTime) });
       row.createEl("td", { text: trade.duration || "—" });
@@ -241,10 +343,10 @@ export class JournalView extends ItemView {
   }
 
   private renderGallery(container: HTMLElement): void {
-    const tradesWithImages = this.trades.filter((trade) => trade.images.length > 0);
+    const tradesWithImages = this.filteredTrades.filter((trade) => trade.images.length > 0);
     if (tradesWithImages.length === 0) {
       container.createDiv({
-        text: "No trade images yet. Paste screenshots into a trade to build your gallery.",
+        text: "No trade images match the current view.",
         cls: "local-trading-journal-empty",
       });
       return;
@@ -294,6 +396,7 @@ export class JournalView extends ItemView {
         const title = details.createDiv({ cls: "local-trading-journal-gallery-title" });
         title.createEl("strong", { text: `${trade.symbol} · ${trade.direction === "long" ? "Long" : "Short"}` });
         title.createEl("span", { text: formatRR(trade.rr), cls: trade.rr === null ? "" : rrClass(trade.rr) });
+        details.createDiv({ text: trade.strategy || "Unassigned", cls: "local-trading-journal-gallery-meta" });
         details.createDiv({ text: formatEntryTime(trade.entryTime), cls: "local-trading-journal-gallery-meta" });
         details.createDiv({
           text: `P/L ${formatProfitLoss(trade.profitLoss)}`,
@@ -303,6 +406,18 @@ export class JournalView extends ItemView {
       renderCard();
     }
   }
+}
+
+function addSelect(
+  parent: HTMLElement,
+  options: { value: string; label: string }[],
+  value: string,
+  ariaLabel: string,
+): HTMLSelectElement {
+  const select = parent.createEl("select", { attr: { "aria-label": ariaLabel } });
+  for (const option of options) select.createEl("option", { text: option.label, attr: { value: option.value } });
+  select.value = value;
+  return select;
 }
 
 function localDateKey(date: Date): string {

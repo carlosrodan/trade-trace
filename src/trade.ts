@@ -6,6 +6,7 @@ export type TradeDirection = "long" | "short";
 export interface TradeValues {
   accountName: string;
   symbol: string;
+  strategy: string;
   riskAmount: number;
   entryTime: string;
   duration: string;
@@ -35,6 +36,7 @@ export interface PendingImage {
 export interface TradeDefaults {
   accountName: string;
   symbol: string;
+  strategy: string;
   riskAmount: number;
   timeframe: TradeTimeframe;
   entryTime?: string;
@@ -55,6 +57,7 @@ export function defaultTradeValues(defaults: TradeDefaults): TradeValues {
   return {
     accountName: defaults.accountName,
     symbol: defaults.symbol,
+    strategy: defaults.strategy,
     riskAmount: defaults.riskAmount,
     entryTime: defaults.entryTime ?? nowInputValue(),
     duration: "",
@@ -87,8 +90,8 @@ export function calculateProfitLoss(
 }
 
 export function validateTrade(values: TradeValues): string | null {
-  if (!values.accountName.trim()) return "Set an account name in the plugin settings.";
-  if (!values.symbol.trim()) return "Set a symbol in the plugin settings.";
+  if (!values.accountName.trim()) return "Enter an account name.";
+  if (!values.symbol.trim()) return "Enter a symbol.";
   if (!Number.isFinite(values.riskAmount) || values.riskAmount <= 0) return "Risk amount must be greater than zero.";
   if (!isValidLocalDateTime(values.entryTime)) return "Enter a valid entry date and time.";
   if (values.direction !== "long" && values.direction !== "short") return "Choose long or short.";
@@ -118,6 +121,7 @@ export function serializeTrade(values: TradeValues): string {
     "schemaVersion: 2",
     `accountName: ${JSON.stringify(values.accountName.trim())}`,
     `symbol: ${JSON.stringify(symbol)}`,
+    `strategy: ${JSON.stringify(values.strategy.trim())}`,
     `riskAmount: ${values.riskAmount}`,
     `entryTime: ${JSON.stringify(values.entryTime)}`,
     `duration: ${JSON.stringify(values.duration.trim())}`,
@@ -155,6 +159,7 @@ export function parseTradeNote(content: string, file: TFile): Trade | null {
     const values: TradeValues = {
       accountName: typeof data.accountName === "string" ? data.accountName : legacy ? "Legacy account" : "",
       symbol: typeof data.symbol === "string" ? data.symbol : "",
+      strategy: typeof data.strategy === "string" ? data.strategy : "",
       riskAmount: data.riskAmount === undefined && legacy ? 1 : finiteNumber(data.riskAmount),
       entryTime,
       duration: typeof data.duration === "string" ? data.duration : "",

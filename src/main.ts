@@ -11,6 +11,7 @@ import {
   serializeTrade,
   TradeTimeframe,
   tradeFileBaseName,
+  Trade,
   TradeValues,
   validateTrade,
 } from "./trade";
@@ -135,6 +136,7 @@ export default class LocalTradingJournalPlugin extends Plugin {
         folder: typeof data.folder === "string" ? this.cleanFolderPath(data.folder) : DEFAULT_SETTINGS.folder,
         accountName: typeof data.accountName === "string" ? data.accountName : DEFAULT_SETTINGS.accountName,
         symbol: typeof data.symbol === "string" ? data.symbol : DEFAULT_SETTINGS.symbol,
+        strategy: typeof data.strategy === "string" ? data.strategy : DEFAULT_SETTINGS.strategy,
         riskAmount: typeof data.riskAmount === "number" && Number.isFinite(data.riskAmount) && data.riskAmount > 0
           ? data.riskAmount
           : DEFAULT_SETTINGS.riskAmount,
@@ -157,6 +159,7 @@ export default class LocalTradingJournalPlugin extends Plugin {
       values = {
         accountName: trade.accountName,
         symbol: trade.symbol,
+        strategy: trade.strategy,
         riskAmount: trade.riskAmount,
         entryTime: trade.entryTime,
         duration: trade.duration,
@@ -177,29 +180,45 @@ export default class LocalTradingJournalPlugin extends Plugin {
       values = defaultTradeValues({
         accountName: this.settings.accountName,
         symbol: this.settings.symbol,
+        strategy: this.settings.strategy,
         riskAmount: this.settings.riskAmount,
         timeframe: previous.timeframe,
         entryTime: previous.entryTime,
       });
     }
 
-    new TradeModal(this.app, file, values, {
+    new TradeModal(this.app, file, values, await this.tradeSuggestions(), {
       onSave: (nextValues, existingFile, images) => this.saveTrade(nextValues, existingFile, images),
       onDelete: (existingFile) => this.deleteTrade(existingFile),
     }).open();
   }
 
   private async previousTradeDefaults(): Promise<{ timeframe: TradeTimeframe; entryTime: string }> {
-    const files = this.app.vault.getMarkdownFiles().filter((file) => this.isJournalFile(file));
-    const trades = (
-      await Promise.all(files.map(async (file) => parseTradeNote(await this.app.vault.cachedRead(file), file)))
-    ).filter((trade): trade is NonNullable<typeof trade> => trade !== null);
+    const trades = await this.journalTrades();
     trades.sort((a, b) => b.entryTime.localeCompare(a.entryTime));
     const now = nowInputValue();
     return {
       timeframe: trades[0]?.timeframe ?? "5m",
       entryTime: trades[0] ? `${trades[0].entryTime.slice(0, 10)}T${now.slice(11)}` : now,
     };
+  }
+
+  private async tradeSuggestions(): Promise<{ accounts: string[]; symbols: string[]; strategies: string[] }> {
+    const trades = await this.journalTrades();
+    const uniqueSorted = (values: string[]): string[] =>
+      [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return {
+      accounts: uniqueSorted(trades.map((trade) => trade.accountName)),
+      symbols: uniqueSorted(trades.map((trade) => trade.symbol)),
+      strategies: uniqueSorted(trades.map((trade) => trade.strategy)),
+    };
+  }
+
+  private async journalTrades(): Promise<Trade[]> {
+    const files = this.app.vault.getMarkdownFiles().filter((file) => this.isJournalFile(file));
+    return (
+      await Promise.all(files.map(async (file) => parseTradeNote(await this.app.vault.cachedRead(file), file)))
+    ).filter((trade): trade is Trade => trade !== null);
   }
 
   private async savePendingImages(baseName: string, images: PendingImage[]): Promise<string[]> {

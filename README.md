@@ -1,17 +1,20 @@
 # TradeTrace
 
-An independent, fully local Obsidian plugin for manual trade notes, screenshots, a calendar, and RR performance metrics. It has no online account system, cloud sync, broker imports, AI integration, analytics, update checks, or other network features.
+An independent, fully local Obsidian plugin for manual trade and backtesting notes, screenshots, a calendar, and RR performance metrics. It has no online account system, cloud sync, broker imports, AI integration, analytics, update checks, or other network features.
 
 ## Features
 
 ### Trade defaults
 
-Set the account name, symbol, and risk amount in dollars under **Settings → TradeTrace**. New trades use these values automatically and display them as read-only information. Existing trades keep the values they were saved with.
+Set the default account, symbol, strategy, and risk amount in dollars under **Settings → TradeTrace**. New trades use these values automatically, but every value can be changed in the individual trade form. Existing trades always keep their saved values.
+
+Account, symbol, and strategy fields offer autocomplete suggestions based on your existing trades. You can enter new values without configuring them first.
 
 The timeframe dropdown supports 1 m, 5 m, and 15 m. A new trade inherits the entry date and timeframe from the most recent trade while using the current clock time. With no previous trades, it uses the current date and 5 m.
 
 ### Trade form
 
+- Editable account, symbol, optional strategy, and dollar risk amount.
 - Entry date and time in **DD/MM/YY HH:mm** format with 24-hour time, plus **Now** and calendar buttons. The calendar button opens a **DD/MM/YYYY** date field with calendar selection and 00–23 hour and 00–59 minute selectors, then synchronizes the formatted entry-time field. Markdown storage retains the existing internal date format for compatibility.
 - Optional duration and timeframe.
 - Long/short direction dropdown, defaulting to Long.
@@ -24,9 +27,29 @@ The timeframe dropdown supports 1 m, 5 m, and 15 m. A new trade inherits the ent
 
 While the trade modal is open, paste screenshots with Ctrl+V (Cmd+V on macOS); the images field does not need to be focused. Clipboard images exposed as either browser clipboard items or files are supported. Pasted images are stored in `Trading Journal/attachments/` and embedded in the trade note. Removing an image from a trade removes its reference from that note but does not delete the image file from the vault.
 
+### Filters
+
+Select **+ Add filter** above the trades to add any number of filter rows. Every active row is combined with **AND**. Incomplete rows have no effect until a value is selected.
+
+Available categorical filters:
+
+- Account
+- Symbol
+- Strategy, including **Unassigned**
+- Side
+- Timeframe
+- Followed plan
+- Rating
+
+Risk, RR, and PnL support `is`, `is at least (≥)`, and `is at most (≤)` comparisons.
+
+Value suggestions respond to the other active filters. For example, selecting **Account is FXReplay** limits Strategy suggestions to strategies used by FXReplay. Use the remove button on a row or **Clear all** to reset the journal.
+
+Filters affect the trade log, gallery, calendar, and yearly/monthly/weekly metrics. The filter header shows how many trades match.
+
 ### Calendar and metrics
 
-The main journal view contains a monthly calendar with one entry per trade. Select a calendar entry to edit it. Use the arrow buttons to change months or **Today** to return to the current month.
+The main journal view contains a monthly calendar with one entry per matching trade. Select a calendar entry to edit it. Use the arrow buttons to change months or **Today** to return to the current month.
 
 Yearly, monthly, and ISO-week tables each show:
 
@@ -41,7 +64,7 @@ A positive RR is a win and a negative RR is a loss. Win rate uses trades with an
 
 ### Trade log and gallery
 
-Use the **Trade log / Gallery** buttons at the top of the main page to switch displays. Trade log mode shows trades as rows, including their direction. Gallery mode shows one card per trade with symbol, direction, entry time, and RR. Trades with multiple images have previous/next controls and an image counter in their own card. Click an image to edit its trade. Trades without images remain available in trade log mode.
+Use the **Trade log / Gallery** buttons at the top of the main page to switch displays. Trade log mode shows matching trades as rows, including strategy and direction. Gallery mode shows one card per matching trade with symbol, strategy, direction, entry time, and RR. Trades with multiple images have previous/next controls and an image counter in their own card. Click an image to edit its trade. Trades without images remain available in trade log mode.
 
 ### Trading plan
 
@@ -49,7 +72,7 @@ The settings panel contains a trading-plan editor. **Save trading plan** writes 
 
 ### Open the journal
 
-Click the line-chart button in Obsidian’s left ribbon. The command palette also provides **Open trading journal** and **New trade** commands.
+Click the TradeTrace icon in Obsidian’s left ribbon. The command palette also provides **Open trading journal** and **New trade** commands.
 
 ## Install manually
 
@@ -57,7 +80,7 @@ Click the line-chart button in Obsidian’s left ribbon. The command palette als
 2. Create `.obsidian/plugins/local-trading-journal/` inside your vault.
 3. Copy `main.js`, `manifest.json`, and `styles.css` into that folder.
 4. Restart Obsidian or reload plugins, then enable **TradeTrace** under **Settings → Community plugins**.
-5. Open the plugin settings and configure your account name, symbol, risk amount, and trading plan.
+5. Open the plugin settings and configure your defaults and trading plan.
 
 You can also copy this whole directory into `.obsidian/plugins/local-trading-journal/` after building.
 
@@ -69,10 +92,11 @@ Trades are ordinary Markdown notes stored in `Trading Journal/` by default:
 ---
 type: local-trading-journal-trade
 schemaVersion: 2
-accountName: "Main account"
-symbol: "AAPL"
+accountName: "FXReplay"
+symbol: "EURUSD"
+strategy: "London Breakout"
 riskAmount: 100
-entryTime: "2026-11-16T09:30"
+entryTime: "2026-11-28T09:30"
 duration: "45m"
 direction: long
 timeframe: 5m
@@ -85,7 +109,7 @@ followedPlan: true
 rating: 4
 images: ["Trading Journal/attachments/example.png"]
 ---
-# AAPL Long
+# EURUSD Long
 
 ## Notes
 
@@ -96,7 +120,7 @@ Waited for confirmation and followed the plan.
 ![[Trading Journal/attachments/example.png]]
 ```
 
-Entry and exit prices are not used to calculate RR; enter the RR you want to record. Existing notes from earlier versions can still be read. Notes without a direction default to Long and are upgraded to the current fields when edited.
+Entry and exit prices are not used to calculate RR; enter the RR you want to record. Existing notes from earlier versions can still be read. Notes without a direction default to Long, and notes without a strategy default to Unassigned. They are upgraded to the current fields when edited.
 
 ## Privacy
 
