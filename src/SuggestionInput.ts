@@ -26,6 +26,7 @@ export class SuggestionInput {
   private selectedIndex = -1;
   private closeTimer: number | null = null;
   private suppressed = false;
+  private focusRequested = false;
 
   constructor(
     private readonly text: TextComponent,
@@ -74,7 +75,14 @@ export class SuggestionInput {
       }
     });
 
-    this.inputEl.addEventListener("focus", () => this.showAll());
+    this.inputEl.addEventListener("pointerdown", () => {
+      this.focusRequested = true;
+    });
+    this.inputEl.addEventListener("focus", () => {
+      const requested = this.focusRequested;
+      this.focusRequested = false;
+      if (requested) this.showAll();
+    });
     this.inputEl.addEventListener("blur", () => this.scheduleClose());
     this.inputEl.addEventListener("keydown", (event) => this.handleKeydown(event));
   }
