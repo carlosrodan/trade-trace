@@ -8,9 +8,9 @@ An independent, fully local Obsidian plugin for manual trade and backtesting not
 
 Set the default account, symbol, strategy, and risk amount in dollars under **Settings → TradeTrace**. New trades use these values automatically, but every value can be changed in the individual trade form. Existing trades always keep their saved values.
 
-Account, symbol, and strategy fields offer autocomplete suggestions based on your existing trades. You can enter new values without configuring them first.
+Account, symbol, and strategy fields offer autocomplete suggestions based on your existing trades. Clicking the arrow on the right of the field lists every suggestion, and typing narrows the list down to the matching ones. You can enter new values without configuring them first.
 
-The timeframe dropdown supports 1 m, 5 m, and 15 m. A new trade inherits the entry date and timeframe from the most recent trade while using the current clock time. With no previous trades, it uses the current date and 5 m.
+The timeframe dropdown supports 1 m, 5 m, and 15 m. A new trade inherits the entry date, entry time, and timeframe from the most recent trade. With no previous trades, it uses the current date and time and 5 m.
 
 ### Trade form
 
@@ -49,7 +49,7 @@ Filters affect the trade log, gallery, calendar, and yearly/monthly/weekly metri
 
 ### Calendar and metrics
 
-The main journal view contains a monthly calendar with one entry per matching trade. Select a calendar entry to edit it. Use the arrow buttons to change months or **Today** to return to the current month.
+The main journal view contains a monthly calendar with one entry per matching trade. Select a calendar entry to edit it. Click a day to start a new trade on that date, which opens the same form as the **New trade** button with the entry date already set. Use the arrow buttons to change months or **Today** to return to the current month.
 
 Yearly, monthly, and ISO-week tables each show:
 

@@ -75,6 +75,20 @@ export function defaultTradeValues(defaults: TradeDefaults): TradeValues {
   };
 }
 
+/**
+ * Entry time for a new trade: the date comes from the requested day, or from the previous trade
+ * when none was requested, and the time of day comes from the previous trade.
+ */
+export function newTradeEntryTime(
+  previousEntryTime: string | null,
+  entryDate: string | null,
+  now = nowInputValue(),
+): string {
+  const day = entryDate ?? previousEntryTime?.slice(0, 10) ?? now.slice(0, 10);
+  const time = previousEntryTime?.slice(11) ?? now.slice(11);
+  return `${day}T${time}`;
+}
+
 export function calculateProfitLoss(
   values: Pick<TradeValues, "riskAmount" | "direction" | "entry" | "exit" | "rr">,
 ): number | null {

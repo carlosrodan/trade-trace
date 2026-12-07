@@ -231,7 +231,21 @@ export class JournalView extends ItemView {
       const cell = grid.createDiv({ cls: "local-trading-journal-calendar-day" });
       if (date.getMonth() !== month) cell.addClass("is-other-month");
       if (key === todayKey) cell.addClass("is-today");
+      cell.setAttribute("title", `Add a trade on ${formatDateKey(key)}`);
+      cell.addEventListener("click", (event) => {
+        if ((event.target as HTMLElement).closest("button")) return;
+        this.plugin.openTradeModal(null, key);
+      });
       cell.createDiv({ text: String(date.getDate()), cls: "local-trading-journal-calendar-date" });
+      const addButton = cell.createEl("button", {
+        text: "+",
+        cls: "local-trading-journal-calendar-add",
+        attr: { "aria-label": `Add a trade on ${formatDateKey(key)}` },
+      });
+      addButton.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.plugin.openTradeModal(null, key);
+      });
       const dayTrades = this.filteredTrades.filter((trade) => tradeDateKey(trade) === key);
       for (const trade of dayTrades) {
         const outcome = trade.rr === null ? "neutral" : trade.rr > 0 ? "positive" : trade.rr < 0 ? "negative" : "neutral";
@@ -240,7 +254,10 @@ export class JournalView extends ItemView {
           cls: `local-trading-journal-calendar-trade is-${outcome}`,
           attr: { title: `${formatEntryTime(trade.entryTime)} · ${trade.accountName} · ${trade.strategy || "Unassigned"}` },
         });
-        button.addEventListener("click", () => this.plugin.openTradeModal(trade.file));
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          this.plugin.openTradeModal(trade.file);
+        });
       }
     }
   }
@@ -424,6 +441,11 @@ function localDateKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
   return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function formatDateKey(key: string): string {
+  const [year, month, day] = key.split("-");
+  return `${day}/${month}/${year}`;
 }
 
 function rrClass(rr: number): string {

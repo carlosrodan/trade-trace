@@ -1,5 +1,6 @@
 import { App, Modal, Notice, Setting, TextComponent, TFile } from "obsidian";
 import { DateTimePickerModal } from "./DateTimePickerModal";
+import { SuggestionInput } from "./SuggestionInput";
 import {
   calculateProfitLoss,
   formatEntryTime,
@@ -31,6 +32,7 @@ export class TradeModal extends Modal {
   private errorEl!: HTMLElement;
   private saveButton!: HTMLButtonElement;
   private profitLossInput: TextComponent | null = null;
+  private suggestionInputs: SuggestionInput[] = [];
   private confirmingDelete = false;
 
   constructor(
@@ -198,6 +200,8 @@ export class TradeModal extends Modal {
 
   onClose(): void {
     document.removeEventListener("paste", this.handlePaste, true);
+    for (const input of this.suggestionInputs) input.destroy();
+    this.suggestionInputs = [];
     for (const image of this.pendingImages) URL.revokeObjectURL(image.previewUrl);
     this.contentEl.empty();
   }
@@ -296,14 +300,18 @@ export class TradeModal extends Modal {
     suggestions: string[],
     placeholder: string,
   ): void {
-    const listId = `trade-trace-${key}-suggestions`;
-    const list = this.contentEl.createEl("datalist", { attr: { id: listId } });
-    for (const suggestion of suggestions) list.createEl("option", { attr: { value: suggestion } });
-    new Setting(this.contentEl).setName(name).addText((text) => {
-      text.inputEl.setAttribute("list", listId);
-      text.setPlaceholder(placeholder).setValue(this.values[key]).onChange((value) => {
-        this.values[key] = key === "symbol" ? value.toUpperCase() : value;
-      });
+    const setting = new Setting(this.contentEl).setName(name);
+    setting.addText((text) => {
+      text.setPlaceholder(placeholder).setValue(this.values[key]);
+      this.suggestionInputs.push(
+        new SuggestionInput(text, setting.controlEl, {
+          ariaLabel: name,
+          suggestions,
+          onChange: (value) => {
+            this.values[key] = key === "symbol" ? value.toUpperCase() : value;
+          },
+        }),
+      );
     });
   }
 

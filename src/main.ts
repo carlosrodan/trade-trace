@@ -5,7 +5,7 @@ import { DEFAULT_SETTINGS, JournalSettingTab, JournalSettings } from "./settings
 import { TradeModal } from "./TradeModal";
 import {
   defaultTradeValues,
-  nowInputValue,
+  newTradeEntryTime,
   parseTradeNote,
   PendingImage,
   serializeTrade,
@@ -55,8 +55,8 @@ export default class LocalTradingJournalPlugin extends Plugin {
     await this.app.workspace.revealLeaf(leaf);
   }
 
-  openTradeModal(file: TFile | null = null): void {
-    void this.openTradeModalAsync(file).catch((error) => {
+  openTradeModal(file: TFile | null = null, entryDate?: string): void {
+    void this.openTradeModalAsync(file, entryDate).catch((error) => {
       new Notice(error instanceof Error ? error.message : "The trade could not be opened.");
     });
   }
@@ -148,7 +148,7 @@ export default class LocalTradingJournalPlugin extends Plugin {
     await this.saveData(this.settings);
   }
 
-  private async openTradeModalAsync(file: TFile | null): Promise<void> {
+  private async openTradeModalAsync(file: TFile | null, entryDate?: string): Promise<void> {
     let values: TradeValues;
     if (file) {
       const trade = parseTradeNote(await this.app.vault.cachedRead(file), file);
@@ -176,7 +176,7 @@ export default class LocalTradingJournalPlugin extends Plugin {
         images: trade.images,
       };
     } else {
-      const previous = await this.previousTradeDefaults();
+      const previous = await this.previousTradeDefaults(entryDate);
       values = defaultTradeValues({
         accountName: this.settings.accountName,
         symbol: this.settings.symbol,
@@ -193,13 +193,13 @@ export default class LocalTradingJournalPlugin extends Plugin {
     }).open();
   }
 
-  private async previousTradeDefaults(): Promise<{ timeframe: TradeTimeframe; entryTime: string }> {
+  private async previousTradeDefaults(entryDate?: string): Promise<{ timeframe: TradeTimeframe; entryTime: string }> {
     const trades = await this.journalTrades();
     trades.sort((a, b) => b.entryTime.localeCompare(a.entryTime));
-    const now = nowInputValue();
+    const previous = trades[0];
     return {
-      timeframe: trades[0]?.timeframe ?? "5m",
-      entryTime: trades[0] ? `${trades[0].entryTime.slice(0, 10)}T${now.slice(11)}` : now,
+      timeframe: previous?.timeframe ?? "5m",
+      entryTime: newTradeEntryTime(previous?.entryTime ?? null, entryDate ?? null),
     };
   }
 
