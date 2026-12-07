@@ -211,6 +211,24 @@ export class JournalView extends ItemView {
       this.calendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
       this.renderCalendar(container);
     });
+    const lastTrade = navigation.createEl("button", {
+      text: "Last Trade",
+      attr: { "aria-label": "Jump to the month of the last trade" },
+    });
+    const lastEntry = this.filteredTrades[0];
+    lastTrade.disabled = !lastEntry;
+    if (lastEntry) {
+      lastTrade.setAttribute(
+        "title",
+        `Jump to ${monthFromEntryTime(lastEntry.entryTime).toLocaleDateString("en", { month: "long", year: "numeric" })}`,
+      );
+    }
+    lastTrade.addEventListener("click", () => {
+      const trade = this.filteredTrades[0];
+      if (!trade) return;
+      this.calendarMonth = monthFromEntryTime(trade.entryTime);
+      this.renderCalendar(container);
+    });
     const next = navigation.createEl("button", { text: "→", attr: { "aria-label": "Next month" } });
     next.addEventListener("click", () => {
       this.calendarMonth = new Date(year, month + 1, 1);
@@ -446,6 +464,11 @@ function localDateKey(date: Date): string {
 function formatDateKey(key: string): string {
   const [year, month, day] = key.split("-");
   return `${day}/${month}/${year}`;
+}
+
+function monthFromEntryTime(entryTime: string): Date {
+  const [year, month] = entryTime.slice(0, 7).split("-").map(Number);
+  return new Date(year, month - 1, 1);
 }
 
 function rrClass(rr: number): string {

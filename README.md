@@ -49,7 +49,7 @@ Filters affect the trade log, gallery, calendar, and yearly/monthly/weekly metri
 
 ### Calendar and metrics
 
-The main journal view contains a monthly calendar with one entry per matching trade. Select a calendar entry to edit it. Click a day to start a new trade on that date, which opens the same form as the **New trade** button with the entry date already set. Use the arrow buttons to change months or **Today** to return to the current month.
+The main journal view contains a monthly calendar with one entry per matching trade. Select a calendar entry to edit it. Click a day to start a new trade on that date, which opens the same form as the **New trade** button with the entry date already set. Use the arrow buttons to change months, **Today** to return to the current month, or **Last Trade** to jump to the month of your most recent trade.
 
 Yearly, monthly, and ISO-week tables each show:
 
