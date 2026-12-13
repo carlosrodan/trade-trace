@@ -20,6 +20,7 @@ export interface TradeValues {
   followedPlan: boolean;
   rating: number;
   notes: string;
+  learnings: string;
   images: string[];
 }
 
@@ -44,6 +45,11 @@ export interface TradeDefaults {
 
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const TIMEFRAMES: TradeTimeframe[] = ["1m", "5m", "15m"];
+const NOTES_HEADING = "Notes";
+const LEARNINGS_HEADING = "What did I learn?";
+const LEGACY_LEARNINGS_HEADING = "What have I learned?";
+const IMAGES_HEADING = "Images";
+const SECTION_HEADINGS = [NOTES_HEADING, LEARNINGS_HEADING, LEGACY_LEARNINGS_HEADING, IMAGES_HEADING];
 
 export function nowInputValue(now = new Date()): string {
   const month = String(now.getMonth() + 1).padStart(2, "0");
@@ -71,6 +77,7 @@ export function defaultTradeValues(defaults: TradeDefaults): TradeValues {
     followedPlan: false,
     rating: 3,
     notes: "",
+    learnings: "",
     images: [],
   };
 }
@@ -154,7 +161,8 @@ export function serializeTrade(values: TradeValues): string {
   ].join("\n");
   const embeds = values.images.map((path) => `![[${path}]]`).join("\n");
   const imageSection = values.images.length > 0 ? `\n## Images\n\n${embeds}\n` : "";
-  return `${frontmatter}# ${symbol} ${direction}\n\n## Notes\n\n${values.notes.trim()}\n${imageSection}`;
+  const learningsSection = `\n## ${LEARNINGS_HEADING}\n\n${values.learnings.trim()}\n`;
+  return `${frontmatter}# ${symbol} ${direction}\n\n## Notes\n\n${values.notes.trim()}\n${learningsSection}${imageSection}`;
 }
 
 export function parseTradeNote(content: string, file: TFile): Trade | null {
@@ -170,6 +178,7 @@ export function parseTradeNote(content: string, file: TFile): Trade | null {
       : typeof data.date === "string"
         ? `${data.date}T00:00`
         : "";
+    const body = content.slice(match[0].length);
     const values: TradeValues = {
       accountName: typeof data.accountName === "string" ? data.accountName : legacy ? "Legacy account" : "",
       symbol: typeof data.symbol === "string" ? data.symbol : "",
@@ -186,7 +195,8 @@ export function parseTradeNote(content: string, file: TFile): Trade | null {
       maxRR: optionalNumber(data.maxRR),
       followedPlan: typeof data.followedPlan === "boolean" ? data.followedPlan : false,
       rating: typeof data.rating === "number" ? data.rating : 3,
-      notes: extractNotes(content.slice(match[0].length)),
+      notes: extractNotes(body),
+      learnings: extractLearnings(body),
       images: Array.isArray(data.images) ? data.images.filter((image): image is string => typeof image === "string") : [],
     };
     values.profitLoss = calculateProfitLoss(values);
@@ -243,15 +253,32 @@ function isValidLocalDateTime(value: string): boolean {
 }
 
 function extractNotes(body: string): string {
-  const notesHeading = /^## Notes[ \t]*$/m.exec(body);
-  if (notesHeading?.index !== undefined) {
-    const start = notesHeading.index + notesHeading[0].length;
-    const remainder = body.slice(start);
-    const imageHeading = /^## Images[ \t]*$/m.exec(remainder);
-    const end = imageHeading?.index === undefined ? remainder.length : imageHeading.index;
-    return remainder.slice(0, end).trim();
-  }
+  const section = extractSection(body, NOTES_HEADING);
+  if (section !== null) return section;
   return body.replace(/^# [^\r\n]*(?:\r?\n){0,2}/, "").trim();
+}
+
+function extractLearnings(body: string): string {
+  return extractSection(body, LEARNINGS_HEADING) ?? extractSection(body, LEGACY_LEARNINGS_HEADING) ?? "";
+}
+
+/** Text under a `##` section, up to the next known section heading. */
+function extractSection(body: string, heading: string): string | null {
+  const headingMatch = sectionPattern(heading).exec(body);
+  if (headingMatch?.index === undefined) return null;
+  const remainder = body.slice(headingMatch.index + headingMatch[0].length);
+  return remainder.slice(0, sectionEnd(remainder)).trim();
+}
+
+function sectionEnd(remainder: string): number {
+  const indexes = SECTION_HEADINGS
+    .map((heading) => sectionPattern(heading).exec(remainder)?.index)
+    .filter((index): index is number => index !== undefined);
+  return indexes.length > 0 ? Math.min(...indexes) : remainder.length;
+}
+
+function sectionPattern(heading: string): RegExp {
+  return new RegExp(`^## ${heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}[ \\t]*$`, "m");
 }
 
 function optionalNumber(value: unknown): number | null {

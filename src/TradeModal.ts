@@ -148,8 +148,17 @@ export class TradeModal extends Modal {
     this.carouselEl = this.contentEl.createDiv({ cls: "local-trading-journal-carousel" });
     this.renderCarousel();
 
+    new Setting(this.contentEl)
+      .setName("What did I learn?")
+      .setClass("local-trading-journal-notes-setting")
+      .addTextArea((text) => {
+        text.setPlaceholder("What did this trade teach you?");
+        text.setValue(this.values.learnings).onChange((value) => (this.values.learnings = value));
+        text.inputEl.rows = 6;
+      });
+
     new Setting(this.contentEl).setName("Notes").setClass("local-trading-journal-notes-setting").addTextArea((text) => {
-      text.setPlaceholder("What happened? What did you learn?");
+      text.setPlaceholder("What happened?");
       text.setValue(this.values.notes).onChange((value) => (this.values.notes = value));
       text.inputEl.rows = 6;
     });

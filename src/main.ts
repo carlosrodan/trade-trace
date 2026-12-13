@@ -173,6 +173,7 @@ export default class LocalTradingJournalPlugin extends Plugin {
         followedPlan: trade.followedPlan,
         rating: trade.rating,
         notes: trade.notes,
+        learnings: trade.learnings,
         images: trade.images,
       };
     } else {

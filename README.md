@@ -22,7 +22,8 @@ The timeframe dropdown supports 1 m, 5 m, and 15 m. A new trade inherits the ent
 - Read-only Profit / Loss, calculated as **RR × risk amount**. If RR is blank and both prices are present, it uses **exit − entry** for Long or **entry − exit** for Short. The price-based fallback represents one unit of the symbol because there is no position-size field. The field updates live and is saved in the note.
 - Checkbox for whether the trading plan was followed.
 - Rating from 1 to 5 stars.
-- Notes and pasted screenshots.
+- A **What did I learn?** field for the lessons taken from the trade, followed by the notes of what happened.
+- Pasted screenshots.
 - Previous/next image carousel with image removal.
 
 While the trade modal is open, paste screenshots with Ctrl+V (Cmd+V on macOS); the images field does not need to be focused. Clipboard images exposed as either browser clipboard items or files are supported. Pasted images are stored in `Trading Journal/attachments/` and embedded in the trade note. Removing an image from a trade removes its reference from that note but does not delete the image file from the vault.
@@ -115,12 +116,16 @@ images: ["Trading Journal/attachments/example.png"]
 
 Waited for confirmation and followed the plan.
 
+## What did I learn?
+
+Chasing the first candle made me enter late.
+
 ## Images
 
 ![[Trading Journal/attachments/example.png]]
 ```
 
-Entry and exit prices are not used to calculate RR; enter the RR you want to record. Existing notes from earlier versions can still be read. Notes without a direction default to Long, and notes without a strategy default to Unassigned. They are upgraded to the current fields when edited.
+Entry and exit prices are not used to calculate RR; enter the RR you want to record. Existing notes from earlier versions can still be read. Notes without a direction default to Long, and notes without a strategy default to Unassigned. They are upgraded to the current fields when edited. Notes without a **What did I learn?** section are read with an empty one.
 
 ## Privacy
 
