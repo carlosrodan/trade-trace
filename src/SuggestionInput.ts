@@ -20,6 +20,7 @@ export class SuggestionInput {
   readonly inputEl: HTMLInputElement;
 
   private readonly toggleEl: HTMLButtonElement;
+  private readonly containerEl: HTMLElement;
   private readonly suggestions: string[];
   private popoverEl: HTMLElement | null = null;
   private visible: string[] = [];
@@ -35,6 +36,8 @@ export class SuggestionInput {
   ) {
     this.suggestions = options.suggestions.slice(0, MAX_SUGGESTIONS);
     this.inputEl = text.inputEl;
+    this.containerEl = controlEl;
+    this.containerEl.addClass("trade-trace-suggestion-container");
     this.inputEl.addClass("trade-trace-suggestion-input");
     this.inputEl.setAttribute("aria-label", options.ariaLabel);
     this.inputEl.setAttribute("aria-autocomplete", "list");
@@ -114,7 +117,7 @@ export class SuggestionInput {
     }
 
     this.visible = options;
-    const popover = document.body.createDiv({
+    const popover = this.containerEl.createDiv({
       cls: "trade-trace-suggestion-popover",
       attr: { role: "listbox", "aria-label": `${this.options.ariaLabel} suggestions` },
     });
@@ -194,6 +197,10 @@ export class SuggestionInput {
     });
   }
 
+  /**
+   * Places the popover directly under the field. The popover lives inside the field's own
+   * container, so it follows the field wherever the panel scrolls it to.
+   */
   private positionPopover(): void {
     const popover = this.popoverEl;
     if (!popover) return;
@@ -202,11 +209,17 @@ export class SuggestionInput {
     const spaceAbove = rect.top - 12;
     const openUpwards = spaceBelow < 140 && spaceAbove > spaceBelow;
     const maxHeight = Math.max(72, Math.min(MAX_POPOVER_HEIGHT, openUpwards ? spaceAbove : spaceBelow));
-    popover.style.left = `${Math.round(rect.left)}px`;
-    popover.style.width = `${Math.round(rect.width)}px`;
+    const width = this.inputEl.offsetWidth || this.containerEl.offsetWidth;
+    popover.style.left = `${this.inputEl.offsetLeft}px`;
+    popover.style.width = `${width}px`;
     popover.style.maxHeight = `${Math.round(maxHeight)}px`;
-    popover.style.top = openUpwards ? `${Math.round(rect.top - 4)}px` : `${Math.round(rect.bottom + 4)}px`;
-    popover.style.transform = openUpwards ? "translateY(-100%)" : "";
+    if (openUpwards) {
+      popover.style.top = "auto";
+      popover.style.bottom = "100%";
+    } else {
+      popover.style.bottom = "auto";
+      popover.style.top = `${this.inputEl.offsetTop + this.inputEl.offsetHeight}px`;
+    }
   }
 
   private readonly handleViewportChange = (): void => {

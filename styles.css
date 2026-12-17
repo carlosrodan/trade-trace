@@ -94,7 +94,7 @@
 .local-trading-journal-calendar-nav {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   flex-wrap: wrap;
   gap: var(--size-4-2);
   margin-bottom: var(--size-4-2);
@@ -535,8 +535,12 @@
   box-shadow: none;
 }
 
+.trade-trace-suggestion-container {
+  position: relative;
+}
+
 .trade-trace-suggestion-popover {
-  position: fixed;
+  position: absolute;
   z-index: 1000;
   overflow-y: auto;
   padding: var(--size-4-1);
