@@ -136,7 +136,8 @@ export class SuggestionInput {
     if (this.selectedIndex === -1) {
       this.selectedIndex = options.findIndex((option) => option.toLowerCase() === current.toLowerCase());
     }
-    if (this.selectedIndex === -1 && options.length > 0) this.selectedIndex = 0;
+    // Only preselect a suggestion for an empty field, so typing a value is never overwritten by Enter.
+    if (this.selectedIndex === -1 && current === "" && options.length > 0) this.selectedIndex = 0;
 
     this.renderSelection();
     this.positionPopover();
@@ -168,6 +169,8 @@ export class SuggestionInput {
     try {
       this.closePopover();
       this.text.setValue(value);
+      // Notify the consumer directly: setting the component value does not report the change by itself.
+      this.options.onChange(value);
       this.inputEl.focus();
     } finally {
       this.suppressed = false;
@@ -225,8 +228,12 @@ export class SuggestionInput {
       event.stopPropagation();
       return;
     }
-    if (event.key === "Enter" && this.popoverEl && this.selectedIndex >= 0) {
-      this.choose(this.visible[this.selectedIndex]);
+    if (event.key === "Enter" && this.popoverEl) {
+      if (this.selectedIndex >= 0) {
+        this.choose(this.visible[this.selectedIndex]);
+      } else {
+        this.closePopover();
+      }
       event.preventDefault();
       event.stopPropagation();
     }

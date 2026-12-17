@@ -1,5 +1,7 @@
 import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import type LocalTradingJournalPlugin from "./main";
+import { StrategyRenameModal } from "./StrategyRenameModal";
+import { SuggestionInput } from "./SuggestionInput";
 
 export interface JournalSettings {
   folder: string;
@@ -18,6 +20,8 @@ export const DEFAULT_SETTINGS: JournalSettings = {
 };
 
 export class JournalSettingTab extends PluginSettingTab {
+  private suggestionInputs: SuggestionInput[] = [];
+
   constructor(
     app: App,
     private readonly plugin: LocalTradingJournalPlugin,
@@ -29,7 +33,12 @@ export class JournalSettingTab extends PluginSettingTab {
     void this.render();
   }
 
+  hide(): void {
+    this.destroySuggestionInputs();
+  }
+
   private async render(): Promise<void> {
+    this.destroySuggestionInputs();
     const { containerEl } = this;
     containerEl.empty();
     containerEl.createEl("h2", { text: "TradeTrace" });
@@ -38,29 +47,10 @@ export class JournalSettingTab extends PluginSettingTab {
       cls: "setting-item-description",
     });
 
-    new Setting(containerEl).setName("Default account").addText((text) =>
-      text.setValue(this.plugin.settings.accountName).onChange(async (value) => {
-        this.plugin.settings.accountName = value.trim();
-        await this.plugin.saveSettings();
-        this.plugin.refreshViews();
-      }),
-    );
-
-    new Setting(containerEl).setName("Default symbol").addText((text) =>
-      text.setPlaceholder("AAPL").setValue(this.plugin.settings.symbol).onChange(async (value) => {
-        this.plugin.settings.symbol = value.trim().toUpperCase();
-        await this.plugin.saveSettings();
-        this.plugin.refreshViews();
-      }),
-    );
-
-    new Setting(containerEl).setName("Default strategy").addText((text) =>
-      text.setPlaceholder("Optional").setValue(this.plugin.settings.strategy).onChange(async (value) => {
-        this.plugin.settings.strategy = value.trim();
-        await this.plugin.saveSettings();
-        this.plugin.refreshViews();
-      }),
-    );
+    const suggestions = await this.plugin.tradeSuggestions();
+    this.addSuggestionSetting("Default account", "accountName", suggestions.accounts, "Main account");
+    this.addSuggestionSetting("Default symbol", "symbol", suggestions.symbols, "AAPL");
+    this.addSuggestionSetting("Default strategy", "strategy", suggestions.strategies, "Optional");
 
     new Setting(containerEl).setName("Default risk amount ($)").addText((text) => {
       text.inputEl.type = "number";
@@ -89,6 +79,32 @@ export class JournalSettingTab extends PluginSettingTab {
           }),
       );
 
+    containerEl.createEl("h3", { text: "Strategies" });
+    containerEl.createEl("p", {
+      text: "Rename a strategy to update every trade that uses it.",
+      cls: "setting-item-description",
+    });
+    const strategies = await this.plugin.strategyUsage();
+    if (strategies.length === 0) {
+      containerEl.createEl("p", {
+        text: "No strategies yet. Save a trade with a strategy to create one.",
+        cls: "setting-item-description",
+      });
+    }
+    for (const strategy of strategies) {
+      new Setting(containerEl)
+        .setName(strategy.name)
+        .setDesc(`${strategy.count} trade${strategy.count === 1 ? "" : "s"}`)
+        .addButton((button) =>
+          button.setIcon("pencil").setTooltip(`Rename ${strategy.name}`).onClick(() => {
+            new StrategyRenameModal(this.app, strategy.name, async (newName) => {
+              await this.plugin.renameStrategy(strategy.name, newName);
+              await this.render();
+            }).open();
+          }),
+        );
+    }
+
     containerEl.createEl("h3", { text: "Trading plan" });
     containerEl.createEl("p", {
       text: `Saved as ${this.plugin.tradingPlanPath()}. You can also edit the note directly.`,
@@ -112,5 +128,33 @@ export class JournalSettingTab extends PluginSettingTab {
         }
       }),
     );
+  }
+
+  private addSuggestionSetting(
+    name: string,
+    key: "accountName" | "symbol" | "strategy",
+    suggestions: string[],
+    placeholder: string,
+  ): void {
+    const setting = new Setting(this.containerEl).setName(name);
+    setting.addText((text) => {
+      text.setPlaceholder(placeholder).setValue(this.plugin.settings[key]);
+      this.suggestionInputs.push(
+        new SuggestionInput(text, setting.controlEl, {
+          ariaLabel: name,
+          suggestions,
+          onChange: (value) => {
+            this.plugin.settings[key] = key === "symbol" ? value.trim().toUpperCase() : value.trim();
+            void this.plugin.saveSettings();
+            this.plugin.refreshViews();
+          },
+        }),
+      );
+    });
+  }
+
+  private destroySuggestionInputs(): void {
+    for (const input of this.suggestionInputs) input.destroy();
+    this.suggestionInputs = [];
   }
 }

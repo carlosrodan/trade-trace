@@ -116,8 +116,22 @@ export class TradeModal extends Modal {
         .onChange((value) => (this.values.timeframe = value as TradeTimeframe)),
     );
 
-    this.addNumberSetting("Entry price", "entry", "Optional");
-    this.addNumberSetting("Exit price", "exit", "Optional");
+    let entrySetting: Setting | null = null;
+    let exitSetting: Setting | null = null;
+    new Setting(this.contentEl)
+      .setName("Show entry and exit prices")
+      .setDesc("Prices are hidden by default.")
+      .addToggle((toggle) =>
+        toggle.setValue(false).onChange((value) => {
+          entrySetting?.settingEl.toggle(value);
+          exitSetting?.settingEl.toggle(value);
+        }),
+      );
+    entrySetting = this.addNumberSetting("Entry price", "entry", "Optional");
+    exitSetting = this.addNumberSetting("Exit price", "exit", "Optional");
+    entrySetting.settingEl.hide();
+    exitSetting.settingEl.hide();
+
     this.addNumberSetting("RR", "rr", "Can be used without prices");
     this.addNumberSetting("Max RR", "maxRR", "Optional");
     new Setting(this.contentEl)
@@ -324,8 +338,8 @@ export class TradeModal extends Modal {
     });
   }
 
-  private addNumberSetting(name: string, key: "entry" | "exit" | "rr" | "maxRR", placeholder: string): void {
-    new Setting(this.contentEl).setName(name).addText((text) => {
+  private addNumberSetting(name: string, key: "entry" | "exit" | "rr" | "maxRR", placeholder: string): Setting {
+    return new Setting(this.contentEl).setName(name).addText((text) => {
       text.inputEl.type = "number";
       text.inputEl.step = "any";
       if (key !== "rr") text.inputEl.min = "0";

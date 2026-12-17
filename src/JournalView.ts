@@ -14,6 +14,11 @@ import { formatEntryTime, formatProfitLoss, formatRR, nowInputValue, parseTradeN
 
 export const JOURNAL_VIEW_TYPE = "local-trading-journal-view";
 
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
+  value: String(index + 1),
+  label: new Date(2020, index, 1).toLocaleDateString("en", { month: "long" }),
+}));
+
 type TradeSectionMode = "log" | "gallery";
 
 export class JournalView extends ItemView {
@@ -198,13 +203,27 @@ export class JournalView extends ItemView {
     const year = this.calendarMonth.getFullYear();
     const month = this.calendarMonth.getMonth();
     const navigation = container.createDiv({ cls: "local-trading-journal-calendar-nav" });
-    const previous = navigation.createEl("button", { text: "←", attr: { "aria-label": "Previous month" } });
+    const group = navigation.createDiv({ cls: "local-trading-journal-calendar-nav-group" });
+    const previous = group.createEl("button", { text: "←", attr: { "aria-label": "Previous month" } });
     previous.addEventListener("click", () => {
       this.calendarMonth = new Date(year, month - 1, 1);
       this.renderCalendar(container);
     });
-    navigation.createEl("strong", {
-      text: this.calendarMonth.toLocaleDateString("en", { month: "long", year: "numeric" }),
+    const picker = group.createDiv({ cls: "local-trading-journal-calendar-picker" });
+    const monthSelect = addSelect(picker, MONTH_OPTIONS, String(month + 1), "Calendar month");
+    monthSelect.addEventListener("change", () => {
+      this.calendarMonth = new Date(year, Number(monthSelect.value) - 1, 1);
+      this.renderCalendar(container);
+    });
+    const yearSelect = addSelect(picker, this.calendarYearOptions(year), String(year), "Calendar year");
+    yearSelect.addEventListener("change", () => {
+      this.calendarMonth = new Date(Number(yearSelect.value), month, 1);
+      this.renderCalendar(container);
+    });
+    const next = group.createEl("button", { text: "→", attr: { "aria-label": "Next month" } });
+    next.addEventListener("click", () => {
+      this.calendarMonth = new Date(year, month + 1, 1);
+      this.renderCalendar(container);
     });
     const today = navigation.createEl("button", { text: "Today" });
     today.addEventListener("click", () => {
@@ -227,11 +246,6 @@ export class JournalView extends ItemView {
       const trade = this.filteredTrades[0];
       if (!trade) return;
       this.calendarMonth = monthFromEntryTime(trade.entryTime);
-      this.renderCalendar(container);
-    });
-    const next = navigation.createEl("button", { text: "→", attr: { "aria-label": "Next month" } });
-    next.addEventListener("click", () => {
-      this.calendarMonth = new Date(year, month + 1, 1);
       this.renderCalendar(container);
     });
 
@@ -278,6 +292,19 @@ export class JournalView extends ItemView {
         });
       }
     }
+  }
+
+  /** Every year that holds trades, plus the current year and its neighbours. */
+  private calendarYearOptions(currentYear: number): { value: string; label: string }[] {
+    const now = new Date().getFullYear();
+    const years = new Set<number>([now, now - 1, now + 1, currentYear]);
+    for (const trade of this.trades) {
+      const year = Number(trade.entryTime.slice(0, 4));
+      if (Number.isFinite(year)) years.add(year);
+    }
+    return [...years]
+      .sort((a, b) => a - b)
+      .map((year) => ({ value: String(year), label: String(year) }));
   }
 
   private renderMetricSection(title: string, period: MetricPeriod): void {

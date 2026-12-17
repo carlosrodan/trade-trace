@@ -204,7 +204,7 @@ export default class LocalTradingJournalPlugin extends Plugin {
     };
   }
 
-  private async tradeSuggestions(): Promise<{ accounts: string[]; symbols: string[]; strategies: string[] }> {
+  async tradeSuggestions(): Promise<{ accounts: string[]; symbols: string[]; strategies: string[] }> {
     const trades = await this.journalTrades();
     const uniqueSorted = (values: string[]): string[] =>
       [...new Set(values.map((value) => value.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
@@ -220,6 +220,35 @@ export default class LocalTradingJournalPlugin extends Plugin {
     return (
       await Promise.all(files.map(async (file) => parseTradeNote(await this.app.vault.cachedRead(file), file)))
     ).filter((trade): trade is Trade => trade !== null);
+  }
+
+  async strategyUsage(): Promise<{ name: string; count: number }[]> {
+    const trades = await this.journalTrades();
+    const counts = new Map<string, number>();
+    for (const trade of trades) {
+      const name = trade.strategy.trim();
+      if (!name) continue;
+      counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  async renameStrategy(currentName: string, newName: string): Promise<void> {
+    const trades = await this.journalTrades();
+    let renamed = 0;
+    for (const trade of trades) {
+      if (trade.strategy !== currentName) continue;
+      await this.app.vault.modify(trade.file, serializeTrade({ ...trade, strategy: newName }));
+      renamed += 1;
+    }
+    if (this.settings.strategy === currentName) {
+      this.settings.strategy = newName;
+      await this.saveSettings();
+    }
+    this.refreshViews();
+    new Notice(`Renamed "${currentName}" to "${newName}" on ${renamed} trade${renamed === 1 ? "" : "s"}.`);
   }
 
   private async savePendingImages(baseName: string, images: PendingImage[]): Promise<string[]> {
