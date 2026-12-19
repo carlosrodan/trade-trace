@@ -19,7 +19,7 @@ const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
   label: new Date(2020, index, 1).toLocaleDateString("en", { month: "long" }),
 }));
 
-type TradeSectionMode = "log" | "gallery";
+type TradeSectionMode = "log" | "gallery" | "learnings";
 
 export class JournalView extends ItemView {
   private refreshSequence = 0;
@@ -342,6 +342,7 @@ export class JournalView extends ItemView {
     const toggle = header.createDiv({ cls: "local-trading-journal-view-toggle", attr: { role: "group", "aria-label": "Trade display" } });
     this.addViewToggleButton(toggle, container, "log", "Trade log");
     this.addViewToggleButton(toggle, container, "gallery", "Gallery");
+    this.addViewToggleButton(toggle, container, "learnings", "Learnings");
 
     const content = container.createDiv();
     if (this.filteredTrades.length === 0) {
@@ -351,8 +352,10 @@ export class JournalView extends ItemView {
       });
     } else if (this.tradeSectionMode === "log") {
       this.renderTradeLog(content);
-    } else {
+    } else if (this.tradeSectionMode === "gallery") {
       this.renderGallery(content);
+    } else {
+      this.renderLearnings(content);
     }
   }
 
@@ -401,6 +404,37 @@ export class JournalView extends ItemView {
       openButton.addEventListener("click", () => void this.app.workspace.getLeaf("tab").openFile(trade.file));
       const editButton = actions.createEl("button", { text: "Edit", attr: { "aria-label": `Edit ${trade.symbol} trade` } });
       editButton.addEventListener("click", () => this.plugin.openTradeModal(trade.file));
+    }
+  }
+
+  /** Every filtered trade that has a learning, newest first. */
+  private renderLearnings(container: HTMLElement): void {
+    container.empty();
+    const withNotes = this.filteredTrades.filter((trade) => trade.learnings.trim() !== "");
+    container.createEl("p", {
+      text: `${withNotes.length} of ${this.filteredTrades.length} matching trades have notes.`,
+      cls: "local-trading-journal-metric-note",
+    });
+
+    if (withNotes.length === 0) {
+      container.createEl("p", {
+        text: "None of the matching trades have a What did I learn? note yet.",
+        cls: "local-trading-journal-metric-note",
+      });
+      return;
+    }
+
+    const list = container.createDiv({ cls: "local-trading-journal-learnings-list" });
+    for (const trade of withNotes) {
+      const entry = list.createDiv({ cls: "local-trading-journal-learnings-entry" });
+      const meta = entry.createDiv({ cls: "local-trading-journal-learnings-meta" });
+      meta.createEl("strong", { text: `${trade.symbol} ${trade.direction === "long" ? "Long" : "Short"}` });
+      meta.createEl("span", { text: formatEntryTime(trade.entryTime) });
+      meta.createEl("span", { text: trade.strategy || "Unassigned" });
+      meta.createEl("span", { text: formatRR(trade.rr), cls: trade.rr === null ? "" : rrClass(trade.rr) });
+      const openButton = meta.createEl("button", { text: "Open", attr: { "aria-label": `Open ${trade.symbol} trade` } });
+      openButton.addEventListener("click", () => void this.app.workspace.getLeaf("tab").openFile(trade.file));
+      entry.createEl("p", { text: trade.learnings.trim(), cls: "local-trading-journal-learnings-text" });
     }
   }
 

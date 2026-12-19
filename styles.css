@@ -91,6 +91,38 @@
   margin-bottom: var(--size-4-2);
 }
 
+.local-trading-journal-learnings-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-4-2);
+}
+
+.local-trading-journal-learnings-entry {
+  padding: var(--size-4-2) var(--size-4-3);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: var(--radius-m);
+  background: var(--background-secondary);
+}
+
+.local-trading-journal-learnings-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  margin-bottom: var(--size-4-1);
+  color: var(--text-muted);
+  font-size: var(--font-ui-smaller);
+}
+
+.local-trading-journal-learnings-meta button {
+  margin-left: auto;
+}
+
+.local-trading-journal-learnings-text {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .local-trading-journal-calendar-nav {
   display: flex;
   align-items: center;

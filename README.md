@@ -64,9 +64,11 @@ Yearly, monthly, and ISO-week tables each show:
 
 A positive RR is a win and a negative RR is a loss. Win rate uses trades with an RR value as its denominator. Blank RR and 0R trades count toward total trades but reset both streaks.
 
-### Trade log and gallery
+### Trade log, gallery, and learnings
 
-Use the **Trade log / Gallery** buttons at the top of the main page to switch displays. Trade log mode shows matching trades as rows, including strategy and direction. Gallery mode shows one card per matching trade with symbol, strategy, direction, entry time, and RR. Trades with multiple images have previous/next controls and an image counter in their own card. Click an image to edit its trade. Trades without images remain available in trade log mode.
+Use the **Trade log / Gallery / Learnings** buttons at the top of the main page to switch displays. Trade log mode shows matching trades as rows, including strategy and direction. Gallery mode shows one card per matching trade with symbol, strategy, direction, entry time, and RR. Trades with multiple images have previous/next controls and an image counter in their own card. Click an image to edit its trade. Trades without images remain available in trade log mode.
+
+Learnings mode collects the **What did I learn?** notes of every matching trade, newest first. Each entry shows the note under a line with the symbol, side, entry time, strategy, and RR, plus a button that opens the trade. The header counts how many of the matching trades have notes, so trades without one are easy to spot.
 
 ### Strategies
 
